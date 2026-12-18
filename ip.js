@@ -1,59 +1,73 @@
-// document.addEventListener('DOMContentLoaded', function() {
-// 	console.log('DOMContentLoaded');
-// 	loadIPaddressOnlyEnabled();
-// });
-
-var websiteIPboxEnabled = true;
-const websiteIPShorteners = new WeakMap();
-loadIPaddressOnlyEnabled();
-
-function loadIPaddressOnlyEnabled() {
-	// console.log('loadIPaddressOnlyEnabled');
-
+// A content script can be injected again into the same document.
+var websiteIPState;
+if (!websiteIPState) {
+	websiteIPState = {enabled: false, retries: 3, request: 0, shorteners: new WeakMap()};
+	browser.runtime.onMessage.addListener(ignoredIPChanged);
+	document.addEventListener('visibilitychange', function() {
+		if (document.visibilityState === 'visible') refreshLastPosition();
+	});
 	browser.runtime.sendMessage({name: 'isEnabledForTab'}, function(response) {
-		if(!response.status) {
-			websiteIPboxEnabled = false;
-			// console.log('disabled websiteIP');
-			return;
-		}
-		loadIPaddress();
+		if (!response?.status) return;
+		websiteIPState.enabled = true;
+		websiteIPState.styles = response.styles;
+		if (document.documentElement) checkBox();
+		else document.addEventListener('DOMContentLoaded', checkBox, {once: true});
 		setInterval(checkBox, 10000);
 	});
 }
 
-function closeBox() {
-	var websiteip = document.getElementById('box_websiteIP');
-	if (websiteip!= null) {
-		websiteip.parentNode.removeChild(websiteip);
+function applyWebsiteIPStyles(root) {
+	if ('adoptedStyleSheets' in root) {
+		try {
+			const sheet = new CSSStyleSheet();
+			sheet.replaceSync(websiteIPState.styles);
+			root.adoptedStyleSheets = [sheet];
+			return;
+		} catch {
+			// A content-script wrapper may restrict writes to adoptedStyleSheets.
+		}
 	}
+	const style = document.createElement('style');
+	style.textContent = websiteIPState.styles;
+	root.appendChild(style);
+}
+
+function createWebsiteIPBox(id) {
+	const host = document.createElement('div');
+	host.setAttribute('data-websiteip-host', id);
+	const root = host.attachShadow({mode: 'closed'});
+	applyWebsiteIPStyles(root);
+	const box = document.createElement('div');
+	box.id = id;
+	root.appendChild(box);
+	// Keep body transforms and stacking contexts outside the ancestor chain.
+	document.documentElement.appendChild(host);
+	dragElement(box, id === 'box_websiteIP');
+	return {host, box};
+}
+
+function closeBox() {
+	websiteIPState.request++;
+	websiteIPState.badge?.host.remove();
+	websiteIPState.badge = null;
 }
 
 function checkBox() {
-	if (!websiteIPboxEnabled) return true;
-	var websiteip = document.getElementById('box_websiteIP');
-	if (websiteip != null) return true;
-	loadIPaddress();
+	if (websiteIPState.enabled && !websiteIPState.badge?.host.isConnected) loadIPaddress();
 }
 
-var loadIPaddress_try_again = 3;
 function loadIPaddress() {
+	const request = ++websiteIPState.request;
 	const hostname = window.location.hostname;
 	const parts = hostname.split('.');
 	let secondLevelDomain;
 	if (parts.length >= 2) {
 		secondLevelDomain = parts.slice(-2).join('.');
 	}
-	// console.log('domain = '+secondLevelDomain);
 
 	browser.runtime.sendMessage({name: 'getIP'}, function(response) {
-		// summary:
-		//		grab the ip
-
-		// console.log(response);
-		var response_ip = 'N/A';
-		if(response && response.ip && response.ip != null && response.ip != undefined) {
-			response_ip = response.ip;
-		}
+		if (!response || request !== websiteIPState.request || !websiteIPState.enabled) return;
+		const response_ip = response.ip || 'N/A';
 
 		if (response.is_ip_ignored) {
 			closeBox();
@@ -65,48 +79,34 @@ function loadIPaddress() {
 			return;
 		}
 
-		var websiteip = document.getElementById('box_websiteIP');
-		if (websiteip == null) {
-			websiteip = document.createElement('div');
-			websiteip.id = 'box_websiteIP';
-			//websiteip.src = chrome.runtime.getURL('content/index.html');
-			//websiteip.className = 'box_websiteIP_right';
-			if(document && document.body) {
-				document.body.appendChild(websiteip);
-			}
+		if (!websiteIPState.badge?.host.isConnected) {
+			websiteIPState.badge = createWebsiteIPBox('box_websiteIP');
 		}
-
-		websiteip.innerHTML = '<span class="websiteip-ip">'+response_ip+'</span>';
-
-		/*
-		websiteip.addEventListener('mouseover', function() {
-			if(this.className.indexOf('box_websiteIP_right') !== -1) {
-				this.className = this.className.replace('box_websiteIP_right', 'box_websiteIP_left');
-			} else {
-				this.className = this.className.replace('box_websiteIP_left', 'box_websiteIP_right');
-			}
-		}, false);
-		*/
-		dragElement(websiteip, true);
-		refreshLastPosition();
+		const websiteip = websiteIPState.badge.box;
+		const address = document.createElement('span');
+		address.className = 'websiteip-ip';
+		address.textContent = response_ip;
+		websiteip.replaceChildren(address);
 
 		if (response_ip == 'N/A') {
-			if (loadIPaddress_try_again-- > 0) {
-				websiteip.innerHTML += ' - try again '+loadIPaddress_try_again.toString();
-				setTimeout(loadIPaddress, 3000);
+			if (websiteIPState.retries-- > 0) {
+				address.textContent += ' - try again '+websiteIPState.retries.toString();
+				setTimeout(() => {
+					if (request === websiteIPState.request) loadIPaddress();
+				}, 3000);
 			} else {
-				websiteip.innerHTML += ' - FAILED';
+				address.textContent += ' - FAILED';
 			}
 		} else {
 			geoIP(response_ip, function(response){
-				if (!/^[A-Z]{2}$/.test(response?.data?.iso_code)) return;
+				if (request !== websiteIPState.request || !/^[A-Z]{2}$/.test(response?.data?.iso_code)) return;
 				var flag = document.createElement('img');
+				flag.width = 20;
 				flag.height = 20;
 				flag.alt = response.data.name;
 				flag.title = response.data.name;
 				flag.src = browser.runtime.getURL('images/flags/'+response.data.iso_code+'.png');
 				flag.classList.add('websiteip-flag');
-				// websiteip.appendChild(flag);
 				websiteip.insertBefore(flag, websiteip.firstChild);
 			});
 		}
@@ -131,14 +131,14 @@ function loadIPaddress() {
 		}
 
 		if (response.is_shortener_enabled) {
-			let shortener = websiteIPShorteners.get(websiteip);
+			let shortener = websiteIPState.shorteners.get(websiteip);
 			if (!shortener) {
 				shortener = createWebsiteIPShortener();
-				websiteIPShorteners.set(websiteip, shortener);
+				websiteIPState.shorteners.set(websiteip, shortener);
 			}
 			websiteip.appendChild(shortener);
 		} else {
-			websiteIPShorteners.delete(websiteip);
+			websiteIPState.shorteners.delete(websiteip);
 		}
 
 		var closeButton = document.createElement('span');
@@ -147,6 +147,7 @@ function loadIPaddress() {
 		closeButton.innerHTML = '<img src="'+browser.runtime.getURL('images/icon-close.svg')+'" title="Close for this tab" width="20" height="20">';
 		closeButton.addEventListener('click', closeForTab);
 		websiteip.appendChild(closeButton);
+		refreshLastPosition();
 
 	});
 }
@@ -237,14 +238,14 @@ function createWebsiteIPShortener() {
 	return container;
 }
 
-browser.runtime.onMessage.addListener(function(request) {
+function ignoredIPChanged(request) {
 	if (request.name != 'ignoredIPChanged') return;
 	if (request.ignored) {
 		closeBox();
-	} else if (websiteIPboxEnabled) {
+	} else if (websiteIPState.enabled) {
 		loadIPaddress();
 	}
-});
+}
 
 function dragElement(elmnt, savepostion) {
 	var pos1 = 0, pos2 = 0, pos3 = 0, pos4 = 0;
@@ -256,8 +257,8 @@ function dragElement(elmnt, savepostion) {
 		// Získaj pozíciu kurzora na začiatku
 		pos3 = e.clientX;
 		pos4 = e.clientY;
-		document.onmouseup = closeDragElement;
-		document.onmousemove = elementDrag;
+		document.addEventListener('mouseup', closeDragElement);
+		document.addEventListener('mousemove', elementDrag);
 	}
 
 	function elementDrag(e) {
@@ -284,22 +285,16 @@ function dragElement(elmnt, savepostion) {
 
 	function closeDragElement() {
 		// Zastav posúvanie, keď sa uvoľní tlačidlo myši
-		document.onmouseup = null;
-		document.onmousemove = null;
+		document.removeEventListener('mouseup', closeDragElement);
+		document.removeEventListener('mousemove', elementDrag);
 	}
 }
 
-document.addEventListener('visibilitychange', function() {
-	if (document.visibilityState === 'visible') {
-		refreshLastPosition();
-	}
-});
-
 function refreshLastPosition() {
+	const websiteip = websiteIPState.badge?.box;
+	if (!websiteip) return;
 	browser.runtime.sendMessage({name: 'getLastPosition'}, function(response){
-		if (response == null || response.position == null) return false;
-		var websiteip = document.getElementById('box_websiteIP');
-		if (websiteip == null) return false;
+		if (!response?.position || !websiteip.isConnected) return;
 		var last_top = response.position.top;
 		var last_left = response.position.left;
 		if (last_top != null && last_left != null) {
@@ -321,29 +316,25 @@ function geoIP(ip_address, callback) {
 
 function websiteipAdditionalInfo() {
 	var domain = location.hostname;
-	var addinfo = document.getElementById('box_websiteIP_addinfo');
-	if (addinfo == null) {
-		addinfo = document.createElement('div');
-		addinfo.id = 'box_websiteIP_addinfo';
-		if(document && document.body) {
-			document.body.appendChild(addinfo);
-		}
+	if (!websiteIPState.details?.host.isConnected) {
+		websiteIPState.details = createWebsiteIPBox('box_websiteIP_addinfo');
 	}
-	var websiteip_icon = '<img src="'+browser.runtime.getURL('images/icon48.png')+'" alt="" width="20" height="20" style="top: 5px; position: relative; margin-right: 5px; float:left;">';
+	const {host, box: addinfo} = websiteIPState.details;
+	const websiteip_icon = '<img src="'+browser.runtime.getURL('images/icon48.png')+'" alt="" width="20" height="20">';
 	addinfo.innerHTML = '<div id="websiteip-addinfo-control">'
 		+ '<div>'+websiteip_icon+'WebsiteIP &mdash; Additional Domain Info</div>'
 		+ '<img src="'+browser.runtime.getURL('images/icon-close.svg')+'" alt="Close" title="Close" width="20" height="20" id="websiteip-addinfo-close">'
 		+ '</div>'
 		+ '<div id="websiteip-addinfo-content">Loading...</div>';
 
-	document.getElementById('websiteip-addinfo-close').addEventListener('click', function(){
-		document.getElementById('box_websiteIP_addinfo').remove();
+	const content = addinfo.querySelector('#websiteip-addinfo-content');
+	addinfo.querySelector('#websiteip-addinfo-close').addEventListener('click', function(){
+		host.remove();
+		websiteIPState.details = null;
 	});
 
-	dragElement(addinfo, false);
-
 	browser.runtime.sendMessage({name: 'addinfo', domain: domain}, function(response) {
-		document.getElementById('websiteip-addinfo-content').innerHTML = response.data.html;
+		if (content.isConnected && response?.data) content.innerHTML = response.data.html;
 	});
 }
 
@@ -352,7 +343,7 @@ function closeForTab() {
 		// console.log(response);
 		if (response.tab_status == 'false') {
 			closeBox();
-			websiteIPboxEnabled = false;
+			websiteIPState.enabled = false;
 		}
 	});
 }

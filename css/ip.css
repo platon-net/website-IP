@@ -1,108 +1,148 @@
-#box_websiteIP * {
-	font-family: 'Arial', Helvetica, sans-serif !important;
-	letter-spacing: 0px !important;
+/* Important declarations inside the shadow tree protect the exposed host
+ * even from important page rules. Only the floating panel receives clicks. */
+:host {
+	all: initial !important;
+	direction: ltr !important;
+	unicode-bidi: isolate !important;
+	display: block !important;
+	position: fixed !important;
+	top: 0 !important;
+	left: 0 !important;
+	width: 0 !important;
+	height: 0 !important;
+	overflow: visible !important;
+	z-index: 2147483647 !important;
+	pointer-events: none !important;
+	transform: none !important;
+	animation: none !important;
+	transition: none !important;
 }
-div#box_websiteIP{
-	position: fixed;
-	bottom: 0;
-	background: #F1EDED;
+
+:host::before,
+:host::after {
+	content: none !important;
+}
+
+#box_websiteIP,
+#box_websiteIP_addinfo {
+	all: initial;
+	direction: ltr;
+	unicode-bidi: isolate;
+	writing-mode: horizontal-tb;
+	color-scheme: light;
+	font: normal bold 16px/20px Arial, Helvetica, sans-serif;
+	letter-spacing: 0;
+	text-align: left;
+	text-decoration: none;
+	text-transform: none;
+	color: #333;
+	background: #f1eded;
+	box-sizing: content-box;
+	margin: 0;
 	padding: 5px;
 	border: 1px solid #919191;
-	/* border-bottom: 0px; */
-	font-size: 16px;
-	font-weight: bold;
-	color: #333;
-	font-family: 'Arial', Helvetica, sans-serif !important;
-	cursor: default;
-	z-index: 9999999999;
-	line-height: 20px;
-	/* outline: 0; */
-	/* vertical-align: baseline; */
-	margin: 0;
-	/*-webkit-touch-callout: none;
-	-webkit-user-select: none;
-	user-select: none;*/
-	display: flex;
-	flex-direction: row;
-	height: 20px;
-	min-height:11px;
-	/* max-height:11px; */
-	width:auto;
-	box-sizing: content-box !important;
-	/* border-radius: 5px 5px 0 0; */
 	border-radius: 5px;
-}
-
-/* ----------------------------------------------------
- * IP box
- */
-div#box_websiteIP.box_websiteIP_right {
-	right: 1%;
-}
-
-div#box_websiteIP.box_websiteIP_left {
-	left: 1%;
-}
-
-div#box_websiteIP .websiteip-flag {
-	/* float: left; */
-	height: 20px;
-	margin-right: 5px;
+	position: fixed;
+	left: 0;
+	bottom: 0;
 	width: auto;
-	position: initial;
+	height: 20px;
+	min-width: 0;
+	min-height: 0;
+	max-width: none;
+	max-height: none;
+	display: flex;
+	align-items: center;
+	justify-content: flex-start;
+	gap: 0;
+	opacity: 1;
+	visibility: visible;
+	cursor: default;
+	pointer-events: auto;
+	z-index: 1;
 }
 
-div#box_websiteIP .websiteip-icon {
-	margin-left: 10px;
+#box_websiteIP * {
+	box-sizing: border-box;
+	margin: 0;
+	padding: 0;
+	border: 0;
+	border-radius: 0;
+	background: transparent;
+	color: inherit;
+	font: inherit;
+	letter-spacing: inherit;
+	text-decoration: none;
+	vertical-align: middle;
+	flex: none;
+}
+
+.websiteip-ip {
+	white-space: nowrap;
+}
+
+#box_websiteIP img,
+#websiteip-addinfo-control img {
+	display: block;
+	position: static;
+	flex: none;
+	width: 20px;
+	height: 20px;
+	max-width: none;
+	max-height: none;
+	vertical-align: middle;
+}
+
+#box_websiteIP .websiteip-flag {
+	margin-right: 5px;
+}
+
+#box_websiteIP .websiteip-icon,
+#box_websiteIP a {
+	display: inline-flex;
+	align-items: center;
+	justify-content: center;
+	width: 20px;
+	height: 20px;
+	appearance: none;
 	cursor: pointer;
 }
 
-div#box_websiteIP .websiteip-icon img {
-	width: 20px;
-	height: 20px;
-	position: initial;
+#box_websiteIP .websiteip-icon {
+	margin-left: 10px;
 }
 
-div#box_websiteIP .on-hover {
+#box_websiteIP .on-hover {
 	display: none;
 }
-div#box_websiteIP:hover .on-hover {
-	display: block;
-}
 
-div#box_websiteIP:hover .websiteip-shortener,
-div#box_websiteIP:focus-within .websiteip-shortener {
+#box_websiteIP:hover .on-hover,
+#box_websiteIP:focus-within .websiteip-shortener,
+#box_websiteIP .websiteip-shortener-result:not([hidden]) {
 	display: inline-flex;
 	align-items: center;
 	gap: 4px;
 }
 
-div#box_websiteIP .websiteip-shortener > .websiteip-icon {
-	display: inline-flex;
-	padding: 0;
-	border: 0;
-	background: transparent;
-}
-
-div#box_websiteIP .websiteip-shortener > .websiteip-icon:disabled {
+#box_websiteIP .websiteip-icon:disabled {
 	cursor: wait;
 }
 
-div#box_websiteIP .websiteip-shortener-result:not([hidden]) {
-	display: inline-flex;
-	gap: 4px;
-}
-
-div#box_websiteIP .websiteip-shortener-result[hidden] {
+#box_websiteIP .websiteip-shortener-result[hidden] {
 	display: none;
 }
 
-div#box_websiteIP .websiteip-shortener-result input {
+#box_websiteIP .websiteip-shortener-result input {
 	width: clamp(65px, 30vw, 180px);
+	height: 20px;
 	padding: 0 3px;
+	border: 1px solid #919191;
+	background: #fff;
+	font: normal 13px/18px Arial, Helvetica, sans-serif;
+	cursor: text;
 }
 
-div#box_websiteIP .websiteip-shortener-result button {
+#box_websiteIP .websiteip-shortener-result button {
 	appearance: none;
 	padding: 0 6px;
 	border: 1px solid #919191;
@@ -115,89 +155,73 @@ div#box_websiteIP .websiteip-shortener-result button {
 	cursor: pointer;
 }
 
-div#box_websiteIP .websiteip-shortener-result button:hover {
+#box_websiteIP .websiteip-shortener-result button:hover {
 	background: #e5e5e5;
 }
 
-div#box_websiteIP .websiteip-shortener-result button:focus-visible {
+#box_websiteIP .websiteip-shortener-result button:focus-visible {
 	outline: 2px solid #333;
 	outline-offset: 1px;
 }
 
-div#box_websiteIP .websiteip-shortener-status {
+#box_websiteIP .websiteip-shortener-status {
 	font-size: 12px;
 	line-height: 16px;
 }
 
-div#box_websiteIP .websiteip-shortener-status:not(:empty) {
+#box_websiteIP .websiteip-shortener-status:not(:empty) {
 	max-width: min(40vw, 230px);
 	white-space: nowrap;
 	overflow: hidden;
 	text-overflow: ellipsis;
 }
 
-/* ----------------------------------------------------
- * Additional Info box
- */
-#box_websiteIP_addinfo * {
-	font-family: 'Arial', Helvetica, sans-serif !important;
-	letter-spacing: 0px !important;
-}
-div#box_websiteIP_addinfo {
-	position: fixed;
+#box_websiteIP_addinfo {
+	display: block;
 	top: 10px;
 	left: 10px;
-	background: #F1EDED;
-	padding: 5px;
-	border: 1px solid #919191;
-	font-size: 14px;
-	font-weight: bold;
-	color: #333;
-	font-family: 'Arial', Helvetica, sans-serif !important;
-	cursor: default;
-	z-index: 9999999999;
-	line-height: 20px;
-	margin: 0;
-	display: block;
-	width:auto;
+	bottom: auto;
 	height: auto;
-	box-sizing: content-box !important;
-	border-radius: 5px;
+	font-size: 14px;
 }
-div#box_websiteIP_addinfo a,
-div#box_websiteIP_addinfo a:visited {
+
+#box_websiteIP_addinfo a,
+#box_websiteIP_addinfo a:visited {
 	color: blue;
 	text-decoration: none;
 }
-div#box_websiteIP_addinfo a:hover {
+#box_websiteIP_addinfo a:hover {
 	text-decoration: underline;
 }
-div#box_websiteIP_addinfo h1 {
+#box_websiteIP_addinfo h1 {
 	font-size: 28px;
 }
-div#box_websiteIP_addinfo h2 {
+#box_websiteIP_addinfo h2 {
 	font-size: 24px;
 }
-div#box_websiteIP_addinfo h3 {
+#box_websiteIP_addinfo h3 {
 	font-size: 20px;
 }
-div#box_websiteIP_addinfo h4 {
+#box_websiteIP_addinfo h4 {
 	font-size: 16px;
 }
-div#box_websiteIP_addinfo #websiteip-addinfo-control {
+#box_websiteIP_addinfo #websiteip-addinfo-control {
 	display: flex;
 	flex-direction: row;
+	align-items: center;
 	justify-content: space-between;
 	border-bottom: 1px #919191 solid;
 	padding-bottom: 2px;
 }
-div#box_websiteIP_addinfo #websiteip-addinfo-control img {
-	cursor: pointer;
-	width: 20px;
-	height: 20px;
-	position: initial;
+#websiteip-addinfo-control > div {
+	display: flex;
+	align-items: center;
+	gap: 5px;
 }
-div#box_websiteIP_addinfo #websiteip-addinfo-control img:hover {
+#websiteip-addinfo-control img {
+	cursor: pointer;
+}
+#box_websiteIP_addinfo #websiteip-addinfo-control img:hover {
 	background-color: #ff9a9a;
 	border-radius: 10px;
 }
@@ -205,5 +229,5 @@ div#box_websiteIP_addinfo #websiteip-addinfo-control img:hover {
 
 /* hide if in print view */
 @media print {
-	div#box_websiteIP {display:none;}
+	#box_websiteIP {display:none;}
 }

@@ -3,7 +3,7 @@
 
 	"name": "__MSG_name__",
 	"description": "__MSG_description__",
-	"version": "1.4.0",
+	"version": "1.5.0",
 	"browser_specific_settings": {
 		"gecko": {
 		  "id": "websiteip@platon.org"
@@ -50,7 +50,6 @@
 		"all_frames": false,
 		"run_at": "document_start",
 		"js": ["ip.js"],
-		"css": ["css/ip.css"],
 		"matches": ["http://*/*", "https://*/*"]
 	}],
 

@@ -368,6 +368,21 @@ async function shortenUrl(url) {
 	}
 }
 
+// Read the packaged stylesheet once without exposing it to the visited page.
+let boxStyles;
+function getBoxStyles() {
+	if (!boxStyles) {
+		boxStyles = fetch(browser.runtime.getURL('css/ip.css')).then(response => {
+			if (!response.ok) throw new Error('Cannot load WebsiteIP styles');
+			return response.text();
+		}).catch(error => {
+			boxStyles = null;
+			throw error;
+		});
+	}
+	return boxStyles;
+}
+
 // Listeners
 browser.runtime.onMessage.addListener(
 	function(request, sender, sendResponse) {
@@ -398,7 +413,14 @@ browser.runtime.onMessage.addListener(
 				const activeTab = tabs[0];
 				const tab_key = 'window_'+activeTab.windowId+'_tab_'+activeTab.id;
 				const tab_enabled = sessionStorage.getItem(tab_key) === 'true' || sessionStorage.getItem(tab_key) === null;
-				sendResponse({'tab_key': tab_key, 'status': tab_enabled});
+				if (!tab_enabled) {
+					sendResponse({tab_key, status: false});
+					return;
+				}
+				getBoxStyles().then(styles => sendResponse({tab_key, status: true, styles})).catch(error => {
+					console.error(error);
+					sendResponse({tab_key, status: false});
+				});
 			});
 			break;
 		case 'setEnabledForTab':
